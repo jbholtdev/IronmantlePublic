@@ -10,7 +10,7 @@ A new Windows front end for GemStone IV, built to work with Lich and to make pla
 
 1. Download the `.msi` from the [latest release](https://github.com/jbholtdev/IronmantlePublic/releases/latest) and run it.
 2. The installer isn't code signed yet, so Windows will probably warn you about an unknown publisher. Click **More info**, then **Run anyway**.
-3. Log in with your GemStone IV account and pick a character. Check **Log in through Lich** if you want your Lich scripts.
+3. Log in with your GemStone IV account and pick a character. Check **Log in through Lich** if you want your Lich scripts. If you see a **Find Lich...** button, click it and pick `lich.rbw` in your Lich folder. You only have to do that once.
 4. Want the Battlefield art? Click **Get artwork** on the login screen. It's a one-time download of about 1.6 GB, and everything else works without it.
 
 **Coming from Wrayth?** Export your settings there, then use **Menu > Import > Wrayth** to bring over your highlights, macros and scripts.
