@@ -1,39 +1,39 @@
-# Using Ironmantle from Lich scripts
+# Ironmantle scripting guide
 
-`libironmantle.lic` lets a Lich script:
+With `libironmantle.lic`, your Lich scripts can:
 
-- read the health, wounds and room of every character you have open
-- put its own panel in the Ironmantle window
-- open, close and move the panels that are already there
-- send messages to scripts of your other characters
+- check the health, wounds and location of all your characters
+- add their own panels to Ironmantle
+- open, close and move existing panels
+- send messages to scripts on your other characters
 
-None of this sends anything to the game, and it only works between characters on the same computer.
+All of this happens on your computer. Nothing is sent to the game, and it only sees characters running on the same machine.
 
-## Set up
+## Setup
 
 1. Download `libironmantle.lic` from the [latest release](https://github.com/jbholtdev/IronmantlePublic/releases/latest).
-2. Put it in Lich's `scripts` folder.
-3. Start your script with this line:
+2. Drop it in your Lich `scripts` folder.
+3. Add this to the top of your script:
 
 ```ruby
 Script.loadlib('ironmantle')
 ```
 
-Check that it works by typing this in the game:
+To test it, type this in the game:
 
 ```
 ;e Script.loadlib('ironmantle'); echo Ironmantle.connected?
 ```
 
-It says `true` when an Ironmantle window is open. If there is none, nothing breaks: lists are empty and the other calls do nothing.
+You should see `true`. Your script is still safe to run without Ironmantle: lists come back empty and everything else does nothing.
 
-| To use | You need Ironmantle |
+| Feature | Ironmantle version |
 | --- | --- |
-| Reading characters | 1.0.8 |
-| Your own panels, messages | 1.1.0 |
-| Pop-up panels, controlling other panels | 1.1.2, with `libironmantle.lic` 0.3 |
+| Character info | 1.0.8 or later |
+| Your own panels, messages | 1.1.0 or later |
+| Pop-up panels, controlling other panels | 1.1.2 or later, with `libironmantle.lic` 0.3 |
 
-## Read your characters
+## Character info
 
 ```ruby
 Script.loadlib('ironmantle')
@@ -46,25 +46,25 @@ friend = Ironmantle['Alice']
 echo 'Alice is stunned!' if friend&.stunned?
 ```
 
-| Call | Gives you |
+| Call | Returns |
 | --- | --- |
-| `Ironmantle.all` | Everyone who is playing, this character too |
+| `Ironmantle.all` | All your running characters, including this one |
 | `Ironmantle['Alice']` | One character, or `nil` |
-| `Ironmantle.injured` | Everyone with a wound, a scar or missing health, worst first |
-| `Ironmantle.watch { \|who\| }` | Calls the block each time somebody changes. It never returns, so put it last |
+| `Ironmantle.injured` | Anyone with wounds, scars or missing health, worst first |
+| `Ironmantle.watch { \|who\| }` | Runs the block whenever a character changes. It loops forever, so put it at the end of your script |
 
-Each character has:
+For each character you can get:
 
-- `name`, `room` (the game's own room number, not Lich's), `roundtime` in seconds
-- `wounds` and `scars`, such as `{'left arm' => 2}`
-- `percent_health`, `missing_health`, `max_health`, and the same three for `mana`
+- `name`, `room` (the game's room ID, not Lich's), `roundtime` (in seconds)
+- `wounds` and `scars`, with the rank of each: `{'left arm' => 2}`
+- `percent_health`, `missing_health`, `max_health`, plus `percent_mana`, `missing_mana`, `max_mana`
 - `injured?` `dead?` `stunned?` `webbed?` `bleeding?` `poisoned?` `diseased?` `prone?` `kneeling?` `sitting?` `hidden?` `invisible?` `grouped?` `overexerted?`
 
-Health and mana numbers are `nil` until Ironmantle has seen them.
+Health and mana are `nil` until the game has sent them, usually right after login.
 
-## Make a panel
+## Add your own panel
 
-This is the panel of a group healing script, without the healing:
+This one lists your characters with their health and wounds:
 
 ```ruby
 Script.loadlib('ironmantle')
@@ -85,31 +85,31 @@ end
 panel.wait
 ```
 
-The first argument of each control is its name. Use that name to read or change it later:
+Each control starts with an ID, like `:doing` or `:full`. Use it to read or update the control later:
 
-- `panel[:full]` is whether the player ticked the box
-- `panel[:doing] = 'Healing Alice'` changes the text
-- `panel.set(:doing, color: :green)` changes anything else about it
+- `panel[:full]` tells you if the box is checked
+- `panel[:doing] = 'Healing Alice'` updates the text
+- `panel.set(:doing, color: :green)` changes other options, like the color
 
-The panel closes when the script ends, so keep the script running. `panel.wait` does that until the panel is closed.
+The panel goes away when your script ends. `panel.wait` keeps the script running until the panel is closed.
 
-| Control | Its block gets |
+| Control | Passed to the block |
 | --- | --- |
 | `label(id, text)` | |
 | `bar(id, number, max: 100, text:, note:)` | |
-| `button(id, text) { }` | nothing |
+| `button(id, text) { }` | Nothing; runs on click |
 | `toggle(id, text, on) { \|on\| }` | `true` or `false` |
-| `choice(id, choices, picked, text:) { \|choice\| }` | the text that was picked |
-| `field(id, value, text:) { \|typed\| }` | what was typed, after Enter or on leaving the field |
-| `list(id, lines) { \|line\| }` | the clicked line |
-| `table(id, columns, rows) { \|row\| }` | the texts of the clicked row |
+| `choice(id, choices, picked, text:) { \|choice\| }` | The selected choice |
+| `field(id, value, text:) { \|typed\| }` | The text, when you press Enter or click away |
+| `list(id, lines) { \|line\| }` | The line you clicked |
+| `table(id, columns, rows) { \|row\| }` | The row you clicked, as an array of text |
 
-- All of them take `hint:` (shown when you point at it) and `enabled: false`.
-- Labels, bars, buttons and table cells can have a color: `:red` `:orange` `:amber` `:green` `:blue` `:purple` `:gold` `:gray` `:white` or `'#rrggbb'`. A colored cell is written `{ text: '54%', color: :red }`.
-- `panel.remove(:doing)` takes a control out.
-- Blocks run one at a time, beside your script.
+- Every control can have a tooltip that shows on mouseover (`hint: 'Heals scars too'`), and can be grayed out with `enabled: false`.
+- Labels, bars, buttons and table cells can use `color:` with `:red` `:orange` `:amber` `:green` `:blue` `:purple` `:gold` `:gray` `:white` or `'#rrggbb'`. For a table cell, use `{ text: '54%', color: :red }`.
+- `panel.remove(:doing)` removes a control.
+- Blocks run in the background, one at a time, so your script keeps going.
 
-To open it over the game instead of in the dock, add `popup: true`. The game keeps running behind it:
+To open the panel as a pop-up instead of docking it, add `popup: true`:
 
 ```ruby
 panel = Ironmantle.panel('group', title: 'Group Heal', popup: true)
@@ -117,7 +117,7 @@ panel = Ironmantle.panel('group', title: 'Group Heal', popup: true)
 
 ## Control other panels
 
-Works on Ironmantle's own panels and on those of other scripts. Use the panel's id or its title:
+This works on any panel, whether it's built in or from another script. Look it up by ID or title:
 
 ```ruby
 Script.loadlib('ironmantle')
@@ -130,12 +130,12 @@ thoughts.dock
 thoughts.close unless thoughts.showing?
 ```
 
-- To do something: `open`, `close`, `dock`, `popup`. Each says `true` if it worked.
-- To ask: `exist?`, `open?`, `showing?` (not behind another tab), `floating?`, `id`, `title`.
+- **Actions:** `open`, `close`, `dock`, `popup`. Each returns `true` if it worked.
+- **Info:** `id`, `title`, `exist?`, `open?`, `floating?`, and `showing?` (false if it's behind another tab).
 
 ## Send messages between characters
 
-In a script on Alice:
+On Alice, listen for messages:
 
 ```ruby
 Script.loadlib('ironmantle')
@@ -144,7 +144,7 @@ Ironmantle.on_message { |from, text| echo "#{from} says #{text}" }
 sleep 1 while true
 ```
 
-In a script on another character:
+On another character, send one:
 
 ```ruby
 Script.loadlib('ironmantle')
@@ -152,8 +152,8 @@ Script.loadlib('ironmantle')
 echo 'Nobody is listening' unless Ironmantle.tell('Alice', 'heal me')
 ```
 
-`tell` is `true` when a script on Alice was listening. Messages only reach scripts.
+`tell` returns `true` if a script on Alice was listening. Messages only go to scripts, so nothing shows up in Alice's game window unless your script prints it.
 
-## Windows of other Lich scripts
+## Scripts with their own windows
 
-On Windows, Ironmantle 1.1.2 puts the settings windows that Lich scripts open into panels by itself. The scripts need no changes. If you would rather have them as separate windows, open the **Panels** list at the top and choose **On their own**.
+On Windows, Ironmantle 1.1.2 automatically turns windows opened by Lich scripts into panels, with no changes to the script. Prefer separate windows? Click **Panels** at the top and choose **On their own** under **Lich script windows**.
