@@ -1,6 +1,6 @@
 # Ironmantle
 
-Ironmantle is a front end for GemStone IV on Windows. It works with Lich, and it is made for playing several characters side by side.
+Ironmantle is a front end for GemStone IV on Windows. It is designed to me efficient, interact well with Lich and (hopefully, but untested) run on MacOS and Linux along-side Windows
 
 ![Ironmantle in a fight, with the Battlefield panel above the story](images/ironmantle.png)
 
